@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/MarkerCluster.css">
+        <link rel="stylesheet" href="css/MarkerCluster.Default.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+
+        <!-- GOOGLE FONT -->
+        <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+        <style>
+        * {
+            font-family: 'Space Mono', monospace !important;
+            font-size: 11px;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+        #map {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            z-index: 1;
+        }
+
+        /* ── TITLE PANEL ── */
+        #map-title-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 9999;
+            pointer-events: none;
+            text-align: center;
+            background: transparent;
+        }
+        .title-box {
+            background: rgba(0,0,0,0.95);
+            padding: clamp(6px,1.5vw,14px) clamp(10px,3vw,36px) clamp(5px,1vw,10px);
+            border-bottom: 1px solid #1a1a1a;
+        }
+        .title-text {
+            font-family: 'Space Mono', monospace;
+            font-size: clamp(1.2rem, 3.5vw, 2.2rem);
+            font-weight: 700;
+            color: #e63946;
+            letter-spacing: clamp(2px, 0.5vw, 7px);
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+        .title-text span {
+            display: inline-block;
+            border-left: 5px solid #e63946;
+            border-right: 5px solid #e63946;
+            padding: 5px 22px;
+        }
+        .abstract-box {
+            background: rgba(0,0,0,0.90);
+            padding: clamp(4px,1vw,8px) clamp(10px,3vw,28px);
+            border-bottom: 1px solid #1a1a1a;
+        }
+        .abstract-text {
+            font-family: 'Space Mono', monospace;
+            font-size: clamp(0.65rem, 1.8vw, 0.95rem);
+            font-weight: 400;
+            color: #cccccc;
+            letter-spacing: clamp(1px, 0.2vw, 2px);
+            text-transform: uppercase;
+            line-height: 1.5;
+        }
+        .stats-box {
+            background: rgba(0,0,0,0.85);
+            padding: 4px 28px 6px;
+            border-bottom: 2px solid #111;
+        }
+        .stats-text {
+            font-family: 'Space Mono', monospace;
+            font-size: clamp(11px, 1vw, 13px);
+            color: #555555;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        /* ── CREDIT ── */
+        #map-credit {
+            position: fixed;
+            top: 118px;
+            right: 12px;
+            z-index: 9999;
+            background: rgba(0,0,0,0.82);
+            border-left: 3px solid #e63946;
+            padding: 8px 16px;
+            pointer-events: none;
+        }
+        #map-credit span {
+            font-family: 'Space Mono', monospace;
+            font-size: clamp(0.75rem, 2vw, 1.2rem);
+            color: #e63946;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+
+
+        /* ── POPUP STYLING ── */
+        .leaflet-popup-content-wrapper {
+            background: #111 !important;
+            border: 1px solid #e63946 !important;
+            border-radius: 4px !important;
+            color: #e8e8e8 !important;
+            font-family: 'Space Mono', monospace !important;
+            max-width: 92vw !important;
+        }
+        .leaflet-popup-content {
+            font-family: 'Space Mono', monospace !important;
+            font-size: 11px !important;
+            max-width: 88vw;
+        }
+        .leaflet-popup-tip { background: #e63946 !important; }
+        .leaflet-popup-content table { width: 100%; }
+        .leaflet-popup-content td { padding: 3px 4px; vertical-align: top; word-break: break-word; }
+        .leaflet-popup-content strong { color: #e63946; font-size: 11px; }
+
+        /* ── MOBILE ── */
+        /* ── LAYER CONTROL + LEAFLET UI ── */
+        .leaflet-control-layers-list,
+        .leaflet-control-layers label,
+        .leaflet-control-attribution,
+        .leaflet-control-zoom a,
+        .leaflet-control-measure,
+        .leaflet-tooltip,
+        .leaflet-popup-content table td,
+        .leaflet-control {
+            font-size: 11px !important;
+        }
+
+        /* ── ZOOM + ALL LEFT COLUMN CONTROLS ── */
+        .leaflet-top.leaflet-left {
+            margin-top: 160px !important;
+        }
+        .leaflet-control-zoom {
+            border: 1px solid rgba(255,255,255,0.18) !important;
+            box-shadow: none !important;
+        }
+        .leaflet-control-zoom a {
+            width: 34px !important;
+            height: 34px !important;
+            line-height: 34px !important;
+            font-size: 18px !important;
+            font-weight: 700 !important;
+            background: rgba(0,0,0,0.80) !important;
+            color: #e0e0e0 !important;
+            border-bottom: 1px solid rgba(255,255,255,0.12) !important;
+        }
+        .leaflet-control-zoom a:hover {
+            background: rgba(230,57,70,0.85) !important;
+            color: #fff !important;
+        }
+        .leaflet-bar {
+            box-shadow: none !important;
+            border: 1px solid rgba(255,255,255,0.14) !important;
+        }
+        .leaflet-control-locate a {
+            width: 34px !important;
+            height: 34px !important;
+            line-height: 34px !important;
+            font-size: 14px !important;
+            background: rgba(0,0,0,0.80) !important;
+            color: #ccc !important;
+        }
+        .leaflet-control-layers-toggle {
+            width: 34px !important;
+            height: 34px !important;
+            background-size: 18px !important;
+            background-color: rgba(0,0,0,0.80) !important;
+        }
+        .leaflet-control-layers {
+            background: rgba(0,0,0,0.88) !important;
+            border: 1px solid rgba(255,255,255,0.12) !important;
+            color: #ccc !important;
+            font-size: 11px !important;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        .leaflet-control-layers-expanded {
+            padding: 6px 8px !important;
+            min-width: 160px !important;
+        }
+
+        /* ── PHONE (max 480px) ── */
+        @media (max-width: 480px) {
+            #map-title-panel { position: fixed; }
+            .title-text { font-size: 1.0rem !important; letter-spacing: 2px; }
+            .title-text span { padding: 4px 10px; border-width: 3px; }
+            .abstract-text { font-size: 0.5rem !important; letter-spacing: 0.5px; }
+            .stats-text { font-size: 0.38rem !important; letter-spacing: 0.5px; }
+            .title-box { padding: 6px 8px 4px !important; }
+            .abstract-box { padding: 3px 8px !important; }
+            .stats-box { padding: 3px 8px 4px !important; }
+            #map { top: 0 !important; height: 100% !important; }
+            #map-credit { top: 75px; right: 6px; padding: 4px 8px; }
+            #map-credit span { font-size: 0.65rem !important; letter-spacing: 2px; }
+        }
+
+        /* ── TABLET (481px - 1024px) ── */
+        @media (min-width: 481px) and (max-width: 1024px) {
+            .title-text { font-size: clamp(1rem, 3vw, 1.8rem) !important; }
+            .abstract-text { font-size: clamp(0.58rem, 1.6vw, 0.82rem) !important; }
+            .stats-text { font-size: clamp(0.42rem, 1.1vw, 0.52rem) !important; }
+            #map { top: 0 !important; height: 100% !important; }
+            #map-credit { top: 113px; }
+        }
+
+        /* ── LAPTOP / DESKTOP (1025px+) ── */
+        @media (min-width: 1025px) {
+            .title-text { font-size: clamp(1.2rem, 3.5vw, 2.2rem) !important; }
+            .abstract-text { font-size: clamp(0.72rem, 1.5vw, 0.95rem) !important; }
+            #map { top: 0 !important; height: 100% !important; }
+            #map-credit { top: 123px; }
+        }
+        </style>
+        <title>Global Tear Gas Incident Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
+    <style>
+    img.emoji {
+        height: 4.5em !important;
+        width: 4.5em !important;
+        margin: 0 auto !important;
+        vertical-align: middle !important;
+        display: block !important;
+    }
+    </style>
+    </head>
+    <body>
+
+        <!-- ══ TITLE + ABSTRACT PANEL ══ -->
+        <div id="map-title-panel">
+            <div class="title-box">
+                <div class="title-text">
+                    <span>Global Tear Gas Incident Tracker</span>
+                </div>
+            </div>
+            <div class="abstract-box">
+                <div class="abstract-text">
+                    Mapping the global trade of chemical irritants used against civilian protests &mdash; 2011 to 2026
+                </div>
+            </div>
+            <div class="stats-box">
+                <div class="stats-text">
+                    93 Incidents &nbsp;&#124;&nbsp; 15 Manufacturer Countries &nbsp;&#124;&nbsp; 23 Companies &nbsp;&#124;&nbsp; 38 Protest Locations
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ CREDIT TAG ══ -->
+        <div id="map-credit">
+            <span>DRAFT 1</span>
+        </div>
+
+        <!-- ══ MAP ══ -->
+        <div id="map"></div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/leaflet.markercluster.js"></script>
+        <script src="data/TotalCountriesSupplied_1.js"></script>
+        <script src="data/MajorTearGasManufactures_2.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[22.4119316564814,17.05806334055282],[51.849688155347906,77.83321778997333]], {paddingTopLeft: [0, 90], paddingBottomRight: [0, 20]});
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() { popup.update(); }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    video.addEventListener('loadedmetadata', function() { popup.update(); });
+                    setTimeout(function() { popup.setContent(tempDiv.innerHTML); popup.update(); }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({ position: 'topleft' }).addTo(map);
+        // Push zoom controls below title bar
+        setTimeout(function() {
+            var zoomEl = document.querySelector('.leaflet-top.leaflet-left');
+            if (zoomEl) zoomEl.style.marginTop = '160px';
+        }, 100);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        // measureControl removed
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {}
+        map.createPane('pane_CartoDBDark_0');
+        map.getPane('pane_CartoDBDark_0').style.zIndex = 400;
+        var layer_CartoDBDark_0 = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
+            pane: 'pane_CartoDBDark_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1, maxZoom: 28,
+            minNativeZoom: 0, maxNativeZoom: 18
+        });
+        map.addLayer(layer_CartoDBDark_0);
+
+        // ── FLAGS LOOKUP ──
+        var FLAGS = {
+            // Manufacturer countries
+            'Israel': '🇮🇱', 'Brazil': '🇧🇷', 'USA': '🇺🇸', 'India': '🇮🇳',
+            'China': '🇨🇳', 'France': '🇫🇷', 'United Kingdom': '🇬🇧',
+            'Serbia': '🇷🇸', 'North Macedonia': '🇲🇰', 'Russia': '🇷🇺',
+            'South Korea': '🇰🇷', 'Nigeria': '🇳🇬', 'Germany': '🇩🇪',
+            'Turkey': '🇹🇷', 'Indonesia': '🇮🇩'
+        };
+
+        // ── USE LOCATION FLAGS ──
+        var LOCATION_FLAGS = {
+            'Nairobi, Kenya': '🇰🇪',
+            'Kampala, Uganda': '🇺🇬',
+            'Soroti, Uganda': '🇺🇬',
+            'Maputo, Mozambique': '🇲🇿',
+            'Lagos, Nigeria': '🇳🇬',
+            'Abuja, Nigeria': '🇳🇬',
+            'Lusaka, Zambia': '🇿🇲',
+            'Dar es Salaam, Tanzania': '🇹🇿',
+            'Kisangani, DRC': '🇨🇩',
+            'Kisumu, Kenya': '🇰🇪',
+            'Dakar, Senegal': '🇸🇳',
+            'Mogadishu, Somalia': '🇸🇴',
+            'Cairo, Egypt': '🇪🇬',
+            'Manama, Bahrain': '🇧🇭',
+            'Al-Aqsa, Jerusalem': '🇵🇸',
+            'West Bank, Palestine': '🇵🇸',
+            'Saqqez, Kurdistan, Iran': '🇮🇷',
+            'Kherson, Ukraine': '🇺🇦',
+            'Tbilisi, Georgia': '🇬🇪',
+            'Idomeni, Greece': '🇬🇷',
+            'Evros, Greece': '🇬🇷',
+            'London, United Kingdom': '🇬🇧',
+            'Montreal, Canada': '🇨🇦',
+            'Hong Kong, China': '🇭🇰',
+            'Dhaka, Bangladesh': '🇧🇩',
+            'Colombo, Sri Lanka': '🇱🇰',
+            'Bandung, Indonesia': '🇮🇩',
+            'Shambhu Border, Punjab, India': '🇮🇳',
+            'Jammu & Kashmir, India': '🇮🇳',
+            'Kashmir, India': '🇮🇳',
+            'Manipur, India': '🇮🇳',
+            'Beirut, Lebanon': '🇱🇧',
+            'Sao Paulo, Brazil': '🇧🇷',
+            'Santiago, Chile': '🇨🇱',
+            'La Paz, Bolivia': '🇧🇴',
+            'San Juan, Puerto Rico': '🇵🇷',
+            'Los Angeles, California, USA': '🇺🇸',
+            'Chicago, Illinois, USA': '🇺🇸',
+            'Minneapolis, Minnesota, USA': '🇺🇸',
+            'Brooklyn Center, Minnesota, USA': '🇺🇸',
+            'Pittsburgh, Pennsylvania, USA': '🇺🇸',
+            'Portland, Oregon, USA': '🇺🇸',
+            'Ferguson, Missouri, USA': '🇺🇸',
+            'Albuquerque, New Mexico, USA': '🇺🇸',
+            'Tijuana/San Diego Border, USA': '🇺🇸',
+        };
+
+        // ── PROTEST LOCATIONS POPUP ──
+        function pop_TotalCountriesSupplied_1(feature, layer) {
+            var useLoc = feature.properties['Use-location'] || '';
+            var mfrCountry = feature.properties['Mfr-Country'] || '';
+            var useFlag = LOCATION_FLAGS[useLoc] || '📍';
+            var mfrFlag = FLAGS[mfrCountry] || '🏴';
+            var popupContent = '<div style="min-width:220px;max-width:min(300px,90vw);">' +
+            '<div style="display:flex;justify-content:space-around;align-items:center;background:rgba(255,255,255,0.04);border-radius:4px;padding:10px 8px;margin-bottom:10px;border:1px solid #2a2a2a;">' +
+                '<div style="text-align:center;flex:1;">' +
+                    '<div style="font-size:4.5rem;line-height:1;display:block;" class="use-flag">' + useFlag + '</div>' +
+                    '<div style="font-size:11px;color:#888;letter-spacing:1px;margin-top:5px;text-transform:uppercase;">Used in</div>' +
+                    '<div style="font-size:11px;color:#e8e8e8;font-weight:bold;margin-top:2px;">' + useLoc + '</div>' +
+                '</div>' +
+                '<div style="font-size:1.4rem;color:#e63946;flex-shrink:0;">&#8594;</div>' +
+                '<div style="text-align:center;flex:1;">' +
+                    '<div style="font-size:4.5rem;line-height:1;display:block;" class="mfr-flag">' + mfrFlag + '</div>' +
+                    '<div style="font-size:11px;color:#888;letter-spacing:1px;margin-top:5px;text-transform:uppercase;">Made in</div>' +
+                    '<div style="font-size:11px;color:#e8e8e8;font-weight:bold;margin-top:2px;">' + mfrCountry + '</div>' +
+                '</div>' +
+            '</div>' +
+            '<table>' +
+            '<tr><td colspan="2"><strong>Date:</strong> ' + (feature.properties['Date'] !== null ? autolinker.link(String(feature.properties['Date']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Munition:</strong> ' + (feature.properties['Munition_name'] !== null ? autolinker.link(String(feature.properties['Munition_name']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Class:</strong> ' + (feature.properties['Classification'] !== null ? autolinker.link(String(feature.properties['Classification']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Location:</strong> ' + (feature.properties['Use-location'] !== null ? autolinker.link(String(feature.properties['Use-location']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Context:</strong> ' + (feature.properties['Protests context'] !== null ? autolinker.link(String(feature.properties['Protests context']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Fired at:</strong> ' + (feature.properties['Fired at'] !== null ? autolinker.link(String(feature.properties['Fired at']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Manufacturer:</strong> ' + (feature.properties['Manufacturer'] !== null ? autolinker.link(String(feature.properties['Manufacturer']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Origin:</strong> ' + (feature.properties['Mfr-Country'] !== null ? autolinker.link(String(feature.properties['Mfr-Country']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '<tr><td colspan="2"><strong>Status:</strong> ' + (feature.properties['Status'] !== null ? autolinker.link(String(feature.properties['Status']).replace(/'/g, "'").toLocaleString()) : '') + '</td></tr>' +
+            '</table></div>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+                setTimeout(function() {
+                    if (typeof twemoji !== 'undefined') {
+                        twemoji.parse(e.popup._contentNode, {folder:'svg', ext:'.svg'});
+                    }
+                }, 30);
+            });
+            layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_TotalCountriesSupplied_1_0(feature) {
+            switch(String(feature.properties['Use-location'])) {
+                case 'Abuja, Nigeria': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(233,85,159,1.0)',interactive:true}; break;
+                case 'Al-Aqsa, Jerusalem': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(105,202,165,1.0)',interactive:true}; break;
+                case 'Albuquerque, New Mexico, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(221,213,104,1.0)',interactive:true}; break;
+                case 'Bandung, Indonesia': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(223,76,110,1.0)',interactive:true}; break;
+                case 'Beirut, Lebanon': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(202,25,237,1.0)',interactive:true}; break;
+                case 'Brooklyn Center, Minnesota, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(229,88,194,1.0)',interactive:true}; break;
+                case 'Cairo, Egypt': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(212,90,167,1.0)',interactive:true}; break;
+                case 'Chicago, Illinois, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(215,147,98,1.0)',interactive:true}; break;
+                case 'Colombo, Sri Lanka': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(190,225,114,1.0)',interactive:true}; break;
+                case 'Dakar, Senegal': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(216,25,194,1.0)',interactive:true}; break;
+                case 'Dar es Salaam, Tanzania': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(86,201,66,1.0)',interactive:true}; break;
+                case 'Dhaka, Bangladesh': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(61,220,55,1.0)',interactive:true}; break;
+                case 'Evros, Greece': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(172,33,232,1.0)',interactive:true}; break;
+                case 'Ferguson, Missouri, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(182,235,117,1.0)',interactive:true}; break;
+                case 'Hong Kong, China': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(124,212,168,1.0)',interactive:true}; break;
+                case 'Idomeni, Greece': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(26,215,45,1.0)',interactive:true}; break;
+                case 'Jammu & Kashmir, India': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(202,74,121,1.0)',interactive:true}; break;
+                case 'Kampala, Uganda': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(226,44,62,1.0)',interactive:true}; break;
+                case 'Kashmir, India': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(98,202,23,1.0)',interactive:true}; break;
+                case 'Kherson, Ukraine': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(54,204,207,1.0)',interactive:true}; break;
+                case 'Kisangani, DRC': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(87,220,136,1.0)',interactive:true}; break;
+                case 'Kisumu, Kenya': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(201,182,104,1.0)',interactive:true}; break;
+                case 'La Paz, Bolivia': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(24,230,179,1.0)',interactive:true}; break;
+                case 'Lagos, Nigeria': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(215,65,39,1.0)',interactive:true}; break;
+                case 'London, United Kingdom': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(224,155,127,1.0)',interactive:true}; break;
+                case 'Los Angeles, California, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(223,178,89,1.0)',interactive:true}; break;
+                case 'Lusaka, Zambia': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(126,216,232,1.0)',interactive:true}; break;
+                case 'Manama, Bahrain': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(224,121,119,1.0)',interactive:true}; break;
+                case 'Manipur, India': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(110,238,140,1.0)',interactive:true}; break;
+                case 'Maputo, Mozambique': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(226,38,229,1.0)',interactive:true}; break;
+                case 'Minneapolis, Minnesota, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(152,81,239,1.0)',interactive:true}; break;
+                case 'Mogadishu, Somalia': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(83,76,220,1.0)',interactive:true}; break;
+                case 'Montreal, Canada': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(194,229,55,1.0)',interactive:true}; break;
+                case 'Nairobi, Kenya': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(109,231,217,1.0)',interactive:true}; break;
+                case 'Pittsburgh, Pennsylvania, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(90,146,210,1.0)',interactive:true}; break;
+                case 'Portland, Oregon, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(99,127,237,1.0)',interactive:true}; break;
+                case 'San Juan, Puerto Rico': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(52,18,206,1.0)',interactive:true}; break;
+                case 'Santiago, Chile': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(88,226,34,1.0)',interactive:true}; break;
+                case 'Sao Paulo, Brazil': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(202,152,90,1.0)',interactive:true}; break;
+                case 'Saqqez, Kurdistan, Iran': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(17,128,203,1.0)',interactive:true}; break;
+                case 'Shambhu Border, Punjab, India': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(200,205,123,1.0)',interactive:true}; break;
+                case 'Soroti, Uganda': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(85,30,203,1.0)',interactive:true}; break;
+                case 'Tbilisi, Georgia': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(183,130,220,1.0)',interactive:true}; break;
+                case 'Tijuana/San Diego Border, USA': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(56,70,227,1.0)',interactive:true}; break;
+                case 'West Bank, Palestine': return {pane:'pane_TotalCountriesSupplied_1',radius:4.0,opacity:1,color:'rgba(35,35,35,1.0)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:1,fill:true,fillOpacity:1,fillColor:'rgba(131,195,218,1.0)',interactive:true}; break;
+            }
+        }
+        map.createPane('pane_TotalCountriesSupplied_1');
+        map.getPane('pane_TotalCountriesSupplied_1').style.zIndex = 401;
+        map.getPane('pane_TotalCountriesSupplied_1').style['mix-blend-mode'] = 'normal';
+        var layer_TotalCountriesSupplied_1 = new L.geoJson(json_TotalCountriesSupplied_1, {
+            attribution: '', interactive: true,
+            dataVar: 'json_TotalCountriesSupplied_1',
+            layerName: 'layer_TotalCountriesSupplied_1',
+            pane: 'pane_TotalCountriesSupplied_1',
+            onEachFeature: pop_TotalCountriesSupplied_1,
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, style_TotalCountriesSupplied_1_0(feature));
+            },
+        });
+        var cluster_TotalCountriesSupplied_1 = new L.MarkerClusterGroup({showCoverageOnHover: false, spiderfyDistanceMultiplier: 2});
+        cluster_TotalCountriesSupplied_1.addLayer(layer_TotalCountriesSupplied_1);
+        bounds_group.addLayer(layer_TotalCountriesSupplied_1);
+        cluster_TotalCountriesSupplied_1.addTo(map);
+
+        // ── MANUFACTURER POPUP ──
+        function pop_MajorTearGasManufactures_2(feature, layer) {
+            var country = feature.properties['Country'] || '';
+            var flag = FLAGS[country] || '🏭';
+            var popupContent = '<div style="min-width:220px;max-width:min(280px,90vw);">' +
+            '<div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.04);border-radius:4px;padding:10px 12px;margin-bottom:10px;border:1px solid #2a2a2a;">' +
+                '<div style="font-size:4.5rem;line-height:1;flex-shrink:0;" class="mfr-flag-icon">' + flag + '</div>' +
+                '<div style="flex:1;">' +
+                    '<div style="font-size:13px;font-weight:bold;color:#e9c46a;letter-spacing:1px;text-transform:uppercase;line-height:1.3;">' + (feature.properties['Manufacturer'] || '') + '</div>' +
+                    '<div style="font-size:11px;color:#aaa;margin-top:3px;">&#128205; ' + (feature.properties['City'] || '') + ', ' + country + '</div>' +
+                '</div>' +
+            '</div>' +
+            '<table>' +
+            '<tr><td colspan="2"><strong>Products:</strong> ' + (feature.properties['Products'] !== null ? autolinker.link(String(feature.properties['Products']).replace(/'/g,"'").toLocaleString()) : '') + '</td></tr>' +
+            '</table>' +
+            '<div style="margin-top:8px;padding:4px 8px;background:rgba(233,196,106,0.1);border:1px solid #e9c46a;color:#e9c46a;font-size:11px;text-align:center;letter-spacing:2px;text-transform:uppercase;border-radius:2px;">&#9670; MANUFACTURER &mdash; ' + country + '</div>' +
+            '</div>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+                setTimeout(function() {
+                    if (typeof twemoji !== 'undefined') {
+                        twemoji.parse(e.popup._contentNode, {folder:'svg', ext:'.svg'});
+                    }
+                }, 30);
+            });
+            layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_MajorTearGasManufactures_2_0(feature) {
+            switch(String(feature.properties['country'])) {
+                case 'Israel': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(230,57,70,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(230,57,70,0.078)',interactive:true}; break;
+                case 'Brazil': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(42,157,143,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(42,157,143,0.078)',interactive:true}; break;
+                case 'USA': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(76,201,240,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(76,201,240,0.078)',interactive:true}; break;
+                case 'India': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(244,162,97,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(244,162,97,0.078)',interactive:true}; break;
+                case 'China': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(233,196,106,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(233,196,106,0.078)',interactive:true}; break;
+                case 'France': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(199,125,255,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(199,125,255,0.078)',interactive:true}; break;
+                case 'United Kingdom': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(72,202,228,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(72,202,228,0.078)',interactive:true}; break;
+                case 'Serbia': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(255,159,28,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(255,159,28,0.078)',interactive:true}; break;
+                case 'North Macedonia': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(128,185,24,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(128,185,24,0.078)',interactive:true}; break;
+                case 'Russia': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(255,77,109,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(255,77,109,0.078)',interactive:true}; break;
+                case 'South Korea': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(6,214,160,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(6,214,160,0.078)',interactive:true}; break;
+                case 'Nigeria': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(255,209,102,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(255,209,102,0.078)',interactive:true}; break;
+                case 'Germany': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(173,181,189,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(173,181,189,0.078)',interactive:true}; break;
+                case 'Turkey': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(239,35,60,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(239,35,60,0.078)',interactive:true}; break;
+                case 'Indonesia': return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(82,183,136,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(82,183,136,0.078)',interactive:true}; break;
+                default: return {pane:'pane_MajorTearGasManufactures_2',radius:14.0,opacity:1,color:'rgba(136,136,136,0.196)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:3.0,fill:true,fillOpacity:1,fillColor:'rgba(136,136,136,0.078)',interactive:true}; break;
+            }
+        }
+        function style_MajorTearGasManufactures_2_1(feature) {
+            switch(String(feature.properties['country'])) {
+                case 'Israel': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(230,57,70,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(230,57,70,0.157)',interactive:true}; break;
+                case 'Brazil': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(42,157,143,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(42,157,143,0.157)',interactive:true}; break;
+                case 'USA': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(76,201,240,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(76,201,240,0.157)',interactive:true}; break;
+                case 'India': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(244,162,97,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(244,162,97,0.157)',interactive:true}; break;
+                case 'China': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(233,196,106,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(233,196,106,0.157)',interactive:true}; break;
+                case 'France': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(199,125,255,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(199,125,255,0.157)',interactive:true}; break;
+                case 'United Kingdom': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(72,202,228,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(72,202,228,0.157)',interactive:true}; break;
+                case 'Serbia': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(255,159,28,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,159,28,0.157)',interactive:true}; break;
+                case 'North Macedonia': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(128,185,24,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(128,185,24,0.157)',interactive:true}; break;
+                case 'Russia': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(255,77,109,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,77,109,0.157)',interactive:true}; break;
+                case 'South Korea': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(6,214,160,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(6,214,160,0.157)',interactive:true}; break;
+                case 'Nigeria': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(255,209,102,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,209,102,0.157)',interactive:true}; break;
+                case 'Germany': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(173,181,189,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(173,181,189,0.157)',interactive:true}; break;
+                case 'Turkey': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(239,35,60,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(239,35,60,0.157)',interactive:true}; break;
+                case 'Indonesia': return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(82,183,136,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(82,183,136,0.157)',interactive:true}; break;
+                default: return {pane:'pane_MajorTearGasManufactures_2',radius:9.0,opacity:1,color:'rgba(136,136,136,0.392)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(136,136,136,0.157)',interactive:true}; break;
+            }
+        }
+        function style_MajorTearGasManufactures_2_2(feature) {
+            switch(String(feature.properties['country'])) {
+                case 'Israel': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(230,57,70,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(230,57,70,0.314)',interactive:true}; break;
+                case 'Brazil': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(42,157,143,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(42,157,143,0.314)',interactive:true}; break;
+                case 'USA': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(76,201,240,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(76,201,240,0.314)',interactive:true}; break;
+                case 'India': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(244,162,97,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(244,162,97,0.314)',interactive:true}; break;
+                case 'China': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(233,196,106,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(233,196,106,0.314)',interactive:true}; break;
+                case 'France': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(199,125,255,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(199,125,255,0.314)',interactive:true}; break;
+                case 'United Kingdom': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(72,202,228,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(72,202,228,0.314)',interactive:true}; break;
+                case 'Serbia': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(255,159,28,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,159,28,0.314)',interactive:true}; break;
+                case 'North Macedonia': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(128,185,24,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(128,185,24,0.314)',interactive:true}; break;
+                case 'Russia': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(255,77,109,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,77,109,0.314)',interactive:true}; break;
+                case 'South Korea': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(6,214,160,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(6,214,160,0.314)',interactive:true}; break;
+                case 'Nigeria': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(255,209,102,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,209,102,0.314)',interactive:true}; break;
+                case 'Germany': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(173,181,189,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(173,181,189,0.314)',interactive:true}; break;
+                case 'Turkey': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(239,35,60,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(239,35,60,0.314)',interactive:true}; break;
+                case 'Indonesia': return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(82,183,136,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(82,183,136,0.314)',interactive:true}; break;
+                default: return {pane:'pane_MajorTearGasManufactures_2',radius:6.0,opacity:1,color:'rgba(136,136,136,0.706)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(136,136,136,0.314)',interactive:true}; break;
+            }
+        }
+        function style_MajorTearGasManufactures_2_3(feature) {
+            switch(String(feature.properties['country'])) {
+                case 'Israel': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(230,57,70,1.0)',interactive:true}; break;
+                case 'Brazil': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(42,157,143,1.0)',interactive:true}; break;
+                case 'USA': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(76,201,240,1.0)',interactive:true}; break;
+                case 'India': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(244,162,97,1.0)',interactive:true}; break;
+                case 'China': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(233,196,106,1.0)',interactive:true}; break;
+                case 'France': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(199,125,255,1.0)',interactive:true}; break;
+                case 'United Kingdom': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(72,202,228,1.0)',interactive:true}; break;
+                case 'Serbia': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,159,28,1.0)',interactive:true}; break;
+                case 'North Macedonia': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(128,185,24,1.0)',interactive:true}; break;
+                case 'Russia': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,77,109,1.0)',interactive:true}; break;
+                case 'South Korea': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(6,214,160,1.0)',interactive:true}; break;
+                case 'Nigeria': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(255,209,102,1.0)',interactive:true}; break;
+                case 'Germany': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(173,181,189,1.0)',interactive:true}; break;
+                case 'Turkey': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(239,35,60,1.0)',interactive:true}; break;
+                case 'Indonesia': return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(82,183,136,1.0)',interactive:true}; break;
+                default: return {pane:'pane_MajorTearGasManufactures_2',radius:3.6,opacity:1,color:'rgba(255,255,255,0.784)',dashArray:'',lineCap:'butt',lineJoin:'miter',weight:2.0,fill:true,fillOpacity:1,fillColor:'rgba(136,136,136,1.0)',interactive:true}; break;
+            }
+        }
+        map.createPane('pane_MajorTearGasManufactures_2');
+        map.getPane('pane_MajorTearGasManufactures_2').style.zIndex = 402;
+        map.getPane('pane_MajorTearGasManufactures_2').style['mix-blend-mode'] = 'normal';
+        var layer_MajorTearGasManufactures_2 = new L.geoJson.multiStyle(json_MajorTearGasManufactures_2, {
+            attribution: '', interactive: true,
+            dataVar: 'json_MajorTearGasManufactures_2',
+            layerName: 'layer_MajorTearGasManufactures_2',
+            pane: 'pane_MajorTearGasManufactures_2',
+            onEachFeature: pop_MajorTearGasManufactures_2,
+            pointToLayers: [
+                function(feature,latlng){return L.circleMarker(latlng,style_MajorTearGasManufactures_2_0(feature));},
+                function(feature,latlng){return L.circleMarker(latlng,style_MajorTearGasManufactures_2_1(feature));},
+                function(feature,latlng){return L.circleMarker(latlng,style_MajorTearGasManufactures_2_2(feature));},
+                function(feature,latlng){return L.circleMarker(latlng,style_MajorTearGasManufactures_2_3(feature));},
+            ]
+        });
+        bounds_group.addLayer(layer_MajorTearGasManufactures_2);
+        map.addLayer(layer_MajorTearGasManufactures_2);
+
+        const url = {"Nominatim OSM": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&"};
+        var photonControl = L.control.photon({
+            url: url["Nominatim OSM"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px";
+        var x = null;
+        var obj2 = {};
+        var obj3 = {};
+        photonControl.on('selected', function(e) {
+            if (x != null) { map.removeLayer(obj3.marker); map.removeLayer(x); }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            var z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search");
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)";
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+        search.insertBefore(button, search.firstChild);
+        var last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function(e) {
+            last.style.display = last.style.display === "none" ? "block" : "none";
+        });
+        setBounds();
+        var i = 0;
+        layer_MajorTearGasManufactures_2.eachLayer(function(layer) {
+            layer.bindTooltip((layer.feature.properties['Manufacturer'] !== null ? String('<div style="color:#edfabe;font-size:11px;font-weight:bold;font-family:Courier,sans-serif;">' + layer.feature.properties['Manufacturer']) + '</div>' : ''), {permanent: true, offset: [-0, -16], className: 'css_MajorTearGasManufactures_2'});
+            labels.push(layer);
+            totalMarkers += 1;
+            layer.added = true;
+            addLabel(layer, i);
+            i++;
+        });
+        resetLabels([layer_MajorTearGasManufactures_2]);
+        map.on("zoomend", function(){ resetLabels([layer_MajorTearGasManufactures_2]); });
+        map.on("layeradd", function(){ resetLabels([layer_MajorTearGasManufactures_2]); });
+        map.on("layerremove", function(){ resetLabels([layer_MajorTearGasManufactures_2]); });
+        </script>
+    </body>
+</html>
